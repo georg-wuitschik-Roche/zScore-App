@@ -290,6 +290,33 @@ describe('isPrecomplexedCatalyst', () => {
   it('returns false when Catalyst is empty string', () => {
     expect(isPrecomplexedCatalyst('', 'XPhos')).toBe(false);
   });
+
+  it('ignores punctuation and spacing differences', () => {
+    expect(isPrecomplexedCatalyst('AdBrettPhosPd G6 Br', 'Ad-BrettPhos')).toBe(true);
+    expect(isPrecomplexedCatalyst('[Pd(allyl)(Me4-tBu-XPhos)]OTf', 'Me4tBuXPhos')).toBe(true);
+    expect(isPrecomplexedCatalyst('Me3(OMe)tBuXPhos Pd G3', 'Me3(OMe)-tBuXPhos')).toBe(true);
+    expect(isPrecomplexedCatalyst('P(Cy3) Pd G3', 'P(Cy)3')).toBe(true);
+  });
+
+  it('matches when any of several listed ligands is in the Catalyst', () => {
+    expect(isPrecomplexedCatalyst('dppfPdCl2', 'dppf, XPhos')).toBe(true);
+    expect(isPrecomplexedCatalyst('Jackie CPhos Pd G4, XantPhos Pd(allyl)Cl', 'Jackie CPhos, XantPhos')).toBe(true);
+    expect(isPrecomplexedCatalyst('Pd(OAc)2', 'Missing, Xantphos')).toBe(false);
+  });
+
+  it('keeps comma-containing ligand names whole', () => {
+    expect(isPrecomplexedCatalyst('Cu(MeCN)4BF4', 'N,N-Dimethylglycine')).toBe(false);
+    expect(isPrecomplexedCatalyst('NiCl2-glyme', '2,6-di(1H-pyrazol-1-yl)pyridine')).toBe(false);
+  });
+
+  it('never treats a placeholder ligand as precomplexed', () => {
+    expect(isPrecomplexedCatalyst('No Ligand Pd', 'No Ligand')).toBe(false);
+    expect(isPrecomplexedCatalyst('Pd/C', 'Missing')).toBe(false);
+  });
+
+  it('knows precatalysts whose name hides the ligand', () => {
+    expect(isPrecomplexedCatalyst('CX31', 'SIPr')).toBe(true);
+  });
 });
 
 describe('filterPrecomplexed', () => {
