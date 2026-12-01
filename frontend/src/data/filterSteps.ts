@@ -109,12 +109,39 @@ export function filterCopper(rows: Row[], mode: CatalystFilterMode): Row[] {
 // Step 3b: Precomplexed catalyst filter
 // ---------------------------------------------------------------------------
 
+/** Separates multiple components in one cell ("dppfPdCl2, CuI"). A bare comma
+ *  is part of a name ("N,N-Dimethylglycine"), so only comma + space splits. */
+const COMPONENT_SEP = /,\s+/;
+
+/** Ligand cell values that mean no ligand was recorded. */
+const LIGAND_PLACEHOLDERS = new Set(['noligand', 'missing']);
+
+/** Precatalysts whose name doesn't spell out their ligand. */
+const PRECATALYST_LIGANDS: Record<string, string> = {
+  CX31: 'SIPr',
+};
+
+/** Lowercase and drop punctuation/spaces, so "Ad-BrettPhos" matches "AdBrettPhosPd G6 Br". */
+function normalizeReagentName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/** A catalyst is precomplexed when any of the row's ligands is part of its name. */
 export function isPrecomplexedCatalyst(
   catalyst: string | null,
   ligand: string | null,
 ): boolean {
   if (!catalyst || !ligand) return false;
-  return catalyst.toLowerCase().includes(ligand.toLowerCase());
+  const catalystNames = [catalyst];
+  for (const component of catalyst.split(COMPONENT_SEP)) {
+    const embedded = PRECATALYST_LIGANDS[component.trim()];
+    if (embedded) catalystNames.push(embedded);
+  }
+  const haystack = catalystNames.map(normalizeReagentName).join('|');
+  return ligand.split(COMPONENT_SEP).some((name) => {
+    const needle = normalizeReagentName(name);
+    return needle !== '' && !LIGAND_PLACEHOLDERS.has(needle) && haystack.includes(needle);
+  });
 }
 
 export function filterPrecomplexed(rows: Row[], mode: CatalystFilterMode): Row[] {
