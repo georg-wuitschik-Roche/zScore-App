@@ -215,8 +215,7 @@ export async function exportPlots(plotEls: HTMLElement[], settings: ExportSettin
   if (plotEls.length === 0) return;
   const { format, aspectRatio, fontScale } = settings;
   // Dynamic import keeps plotly.js-dist-min out of the components layer.
-  // @ts-expect-error — plotly.js-dist-min has no type declarations
-  const Plotly = await import('plotly.js-dist-min');
+  const { default: Plotly } = await import('plotly.js-dist-min');
   // SVG is vector; scaling up only inflates the coordinate values.
   const scale = format === 'png' ? 4 : 1;
 

@@ -3,15 +3,8 @@
  * to avoid Vite/Rollup issues with Node.js builtins (buffer, stream, etc.).
  */
 
-// @ts-expect-error — plotly.js-dist-min has no type declarations
 import Plotly from 'plotly.js-dist-min';
-import _createPlotlyComponent from 'react-plotly.js/factory';
-
-// Handle CJS→ESM interop: factory may be { default: fn } or fn directly
-const createPlotlyComponent =
-  typeof _createPlotlyComponent === 'function'
-    ? _createPlotlyComponent
-    : (_createPlotlyComponent as { default: typeof _createPlotlyComponent }).default;
+import createPlotlyComponent from 'react-plotly.js/factory';
 
 const Plot = createPlotlyComponent(Plotly);
 

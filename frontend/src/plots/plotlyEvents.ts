@@ -8,8 +8,8 @@
 /**
  * Subscribe to a Plotly event on a graph div.
  *
- * Plotly augments the div with an event emitter that @types/plotly.js does not
- * model on HTMLElement, so the cast lives here rather than at each call site.
+ * Plotly augments the div with an event emitter. The component's callback types
+ * expose it as an HTMLElement, so the cast lives here.
  *
  * Use this instead of react-plotly.js's `onHover`/`onUnhover`/`onRelayout` props:
  * those record the handler in the library's own bookkeeping, but the listener does

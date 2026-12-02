@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { createBoxplotConfig } from '../plots/boxplot';
 import { buildTooltipModel, type TooltipSource } from '../plots/tooltip';
 import type { Row } from '../data/types';
-import type { BoxPlotData } from 'plotly.js';
+import type { BoxData } from 'plotly.js';
 
 // ---------------------------------------------------------------------------
 // Helper: create minimal Row for boxplot testing
@@ -158,7 +158,7 @@ describe('createBoxplotConfig', () => {
       );
       expect(boxTraces.length).toBeGreaterThan(0);
       for (const trace of boxTraces) {
-        expect((trace as BoxPlotData).orientation).toBe('h');
+        expect((trace as BoxData).orientation).toBe('h');
       }
     });
 
@@ -168,7 +168,7 @@ describe('createBoxplotConfig', () => {
         (d) => (d as Record<string, unknown>).type === 'box',
       );
       for (const trace of boxTraces) {
-        const x = (trace as BoxPlotData).x as number[];
+        const x = (trace as BoxData).x as number[];
         expect(Array.isArray(x)).toBe(true);
         expect(x.length).toBeGreaterThan(0);
         expect(x.every((v) => typeof v === 'number')).toBe(true);
@@ -192,7 +192,7 @@ describe('createBoxplotConfig', () => {
         expect(rec.hoverlabel).toBeUndefined();
 
         const customdata = rec.customdata as unknown as TooltipSource[];
-        const x = (trace as BoxPlotData).x as number[];
+        const x = (trace as BoxData).x as number[];
         expect(customdata).toHaveLength(x.length);
 
         customdata.forEach((src, i) => {
@@ -217,7 +217,7 @@ describe('createBoxplotConfig', () => {
       const config = createBoxplotConfig(unsorted, ['Catalyst']);
       const trace = config.data.find(
         (d) => (d as Record<string, unknown>).type === 'box',
-      ) as BoxPlotData;
+      ) as BoxData;
 
       expect(trace.x).toEqual([-4.0, 2.0, 9.0]);
       const customdata = trace.customdata as unknown as TooltipSource[];
@@ -263,7 +263,7 @@ describe('createBoxplotConfig', () => {
         (d) => (d as Record<string, unknown>).type === 'box',
       );
       // Only 2 valid z-Score values
-      const x = (boxTraces[0] as BoxPlotData).x as number[];
+      const x = (boxTraces[0] as BoxData).x as number[];
       expect(x).toHaveLength(2);
     });
 
@@ -275,7 +275,7 @@ describe('createBoxplotConfig', () => {
       const boxTraces = config.data.filter(
         (d) => (d as Record<string, unknown>).type === 'box',
       );
-      const y = (boxTraces[0] as BoxPlotData).y as string[];
+      const y = (boxTraces[0] as BoxData).y as string[];
       expect(y[0]).toBe('(no value)');
     });
   });

@@ -110,8 +110,7 @@ export function asCustomdata(src: TooltipSource[] | TooltipSource[][]): Datum[] 
 /**
  * Recover the payload and anchor from one Plotly hover point, or null if this
  * point carries no tooltip payload (a trace we don't decorate, e.g. the ELN
- * colorbar). Plotly sets `bbox` on every hover point, but @types/plotly.js
- * models neither it nor the passed-through `customdata`.
+ * colorbar). Read the runtime `bbox` and validate the passed-through `customdata`.
  */
 export function readTooltipHover(
   point: unknown,
