@@ -34,7 +34,7 @@ export async function copyText(text: string): Promise<boolean> {
   const previous = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
 
   textarea.select();
-  let ok = false;
+  let ok: boolean;
   try {
     ok = document.execCommand('copy');
   } catch {

@@ -6,7 +6,7 @@ description: Build the frontend for production
 
 1. Install dependencies if needed:
    ```bash
-   cd frontend && npm install
+   cd frontend && npm ci
    ```
 
 2. Run the production build (includes TypeScript check):

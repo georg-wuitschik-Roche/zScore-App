@@ -35,7 +35,7 @@ Step indices are hardcoded in **all four files**. When inserting or removing a s
 - [ ] Step-specific `useEffect` hooks reference correct step numbers
 - [ ] `Dashboard.tsx` settings step range updated
 - [ ] Comments on effects match their new step numbers
-- [ ] Run `npx tsc --noEmit` and `npx vitest run`
+- [ ] Run `npm run typecheck` and `npm test`
 
 ## Tutorial Highlight CSS
 

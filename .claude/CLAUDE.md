@@ -1,5 +1,7 @@
 # zScore-App
 
+@../AGENTS.md
+
 ## Project Overview
 - **Goal:** Interactive dashboard for analyzing z-score data from chemical reaction screening experiments (HTE)
 - **Users:** Chemists at Roche Pharma R&D (Team RoSL) analyzing reaction conditions
@@ -88,7 +90,7 @@ zScore-App/
 │   │       └── app.css          # All styles
 │   ├── public/
 │   │   ├── data/
-│   │   │   ├── z-score-peaks.parquet  # Default dataset (gitignored)
+│   │   │   ├── z-score-peaks.parquet  # Default dataset (tracked)
 │   │   │   ├── v1.parquet, v2.parquet # Versioned datasets
 │   │   │   ├── versions.json          # Auto-generated manifest
 │   │   │   └── *-dropdown-index.json  # Precomputed dropdown options
@@ -112,14 +114,14 @@ zScore-App/
 
 | Task | Command |
 |------|---------|
-| Install | `cd frontend && npm install` |
+| Install | `cd frontend && npm ci` |
 | Dev server | `cd frontend && npm run dev` |
 | Build | `cd frontend && npm run build` |
-| TypeScript check | `cd frontend && npx tsc --noEmit` |
-| Tests (all) | `cd frontend && npx vitest run` |
-| Tests (watch) | `cd frontend && npx vitest` |
+| TypeScript check | `cd frontend && npm run typecheck` |
+| Tests (all) | `cd frontend && npm test` |
+| Tests (watch) | `cd frontend && ./node_modules/.bin/vitest` |
 | Version dataset | `python scripts/version_dataset.py` |
-| Lint | `cd frontend && npx eslint .` |
+| Lint | `cd frontend && npm run lint` |
 
 ## Filter Chain (10 steps)
 1. Reaction types → 2. Reactant columns → 3. CuI exclusion → 4. FG A mask →

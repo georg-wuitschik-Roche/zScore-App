@@ -6,6 +6,8 @@ dist/
 .ona/
 
 # Python
+/.venv/
+/venv/
 __pycache__/
 *.py[cod]
 *.so
@@ -34,11 +36,17 @@ exports/
 Thumbs.db
 
 # Source CSVs (data lives in Parquet now)
+/z-Score Peaks with FG merged.csv
 z-Score Peaks with FG.csv
 z-Score Peaks.csv
 
 # Secrets
 .env
 .env.*
+!.env.example
 *.pem
 *.key
+
+# Local secrets and signing material
+*.p12
+*.pfx

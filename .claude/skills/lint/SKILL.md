@@ -6,17 +6,17 @@ description: Run linting and type checking on the codebase
 
 1. Run ESLint:
    ```bash
-   cd frontend && npx eslint .
+   cd frontend && npm run lint
    ```
 
 2. Run TypeScript type checking:
    ```bash
-   cd frontend && npx tsc --noEmit
+   cd frontend && npm run typecheck
    ```
 
 3. Report all findings to the user, grouped by severity.
 
 4. Offer to auto-fix safe ESLint issues:
    ```bash
-   cd frontend && npx eslint . --fix
+   cd frontend && npm run lint -- --fix
    ```

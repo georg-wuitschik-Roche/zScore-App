@@ -6,7 +6,7 @@ description: Start the development server and run verification
 
 1. Install dependencies if needed:
    ```bash
-   cd frontend && npm install
+   cd frontend && npm ci
    ```
 
 2. Start the Vite dev server:
@@ -22,5 +22,5 @@ Note: Vite provides hot module replacement (HMR) — changes appear instantly wi
 
 ## Verification Steps
 After making changes, always:
-1. Run TypeScript check: `cd frontend && npx tsc --noEmit`
-2. Run tests: `cd frontend && npx vitest run`
+1. Run TypeScript check: `cd frontend && npm run typecheck`
+2. Run tests: `cd frontend && npm test`

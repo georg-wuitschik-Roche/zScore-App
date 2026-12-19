@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import versionsPlugin from './vite-plugin-versions'
+import versionsPlugin from './vite-plugin-versions.ts'
 
 // https://vite.dev/config/
 export default defineConfig({

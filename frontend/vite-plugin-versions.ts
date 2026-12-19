@@ -9,7 +9,7 @@
  * If no versioned files are found, falls back to the legacy filenames.
  */
 
-import { readdirSync, readFileSync, existsSync, writeFileSync } from 'fs';
+import { readdirSync, readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 import type { Plugin } from 'vite';
 import type { VersionsManifest, VersionInfo } from './src/data/types';
@@ -83,22 +83,21 @@ function scanVersions(dataDir: string): VersionsManifest {
 
 export default function versionsPlugin(): Plugin {
   let dataDir: string;
-  let isBuild = false;
 
   return {
     name: 'zscore-versions',
 
     configResolved(config) {
       dataDir = join(config.publicDir, 'data');
-      isBuild = config.command === 'build';
     },
 
-    // At build time only, write versions.json into public/data/
-    buildStart() {
-      if (!isBuild) return;
-      const manifest = scanVersions(dataDir);
-      const outPath = join(dataDir, 'versions.json');
-      writeFileSync(outPath, JSON.stringify(manifest, null, 2));
+    // Replace the public copy in the bundle. Leave the versioning input intact.
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'data/versions.json',
+        source: JSON.stringify(scanVersions(dataDir), null, 2),
+      });
     },
 
     // In dev mode, serve versions.json dynamically so new files are picked up without restart

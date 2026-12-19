@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "check:fast": "npm run typecheck && npm test",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

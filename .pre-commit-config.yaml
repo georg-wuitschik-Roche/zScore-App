@@ -11,14 +11,14 @@ repos:
 
       - id: tsc
         name: TypeScript type check
-        entry: bash -c 'cd frontend && npx tsc --noEmit'
+        entry: npm --prefix frontend run typecheck
         language: system
-        files: '^frontend/src/.*\.(ts|tsx)$'
+        files: '^frontend/(.*\.tsx?|tsconfig.*\.json)$'
         pass_filenames: false
 
       - id: vitest
         name: Vitest tests
-        entry: bash -c 'cd frontend && npx vitest run --reporter=dot'
+        entry: npm --prefix frontend test -- --reporter=dot
         language: system
         stages: [pre-commit]
         files: '^frontend/'

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useFilterStore } from '../stores/filterStore';
 import { useFilteredData } from '../hooks/useFilteredData';
 import { CATALYST_FILTER_OPTIONS } from '../data/types';
@@ -14,23 +14,22 @@ const SLIDER_DEBOUNCE_MS = 120;
 function useDebouncedSlider(
   storeValue: number,
   storeSetter: (v: number) => void,
-): [number, (v: number) => void] {
-  const [local, setLocal] = useState(storeValue);
-  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+): [number, (v: number | null) => void] {
+  const [draft, setDraft] = useState<{ base: number; value: number } | null>(null);
 
-  // Sync local state when store value changes externally (e.g. URL restore)
-  useEffect(() => { setLocal(storeValue); }, [storeValue]);
+  // An external change (e.g. URL restore) supersedes a pending drag.
+  if (draft && !Object.is(draft.base, storeValue)) setDraft(null);
 
-  const update = useCallback(
-    (v: number) => {
-      setLocal(v);
-      clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => storeSetter(v), SLIDER_DEBOUNCE_MS);
-    },
-    [storeSetter],
-  );
+  useEffect(() => {
+    if (!draft) return;
+    const timer = setTimeout(() => storeSetter(draft.value), SLIDER_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [draft, storeSetter]);
 
-  return [local, update];
+  function update(value: number | null) {
+    setDraft(value === null || value === storeValue ? null : { base: storeValue, value });
+  }
+  return [draft?.value ?? storeValue, update];
 }
 
 /** Clickable slider value that becomes an editable number input. */
@@ -145,6 +144,14 @@ export function OptionsPanel() {
   const [localMinEln, setLocalMinEln] = useDebouncedSlider(minEln, setMinEln);
   const [localTopn, setLocalTopn] = useDebouncedSlider(topnZscore, setTopnZscore);
   const [localMaxComp, setLocalMaxComp] = useDebouncedSlider(maxComponents, setMaxComponents);
+
+  function handleReset() {
+    // A pending drag may still have the default value in the store.
+    setLocalMinEln(null);
+    setLocalTopn(null);
+    setLocalMaxComp(null);
+    resetOptions();
+  }
 
   function handleDownloadCSV() {
     if (rows.length === 0) return;
@@ -276,7 +283,7 @@ export function OptionsPanel() {
             <button className="options-btn" onClick={handleDownloadCSV}>Download CSV</button>
             <button className="options-btn" onClick={() => setExportOpen(true)}>Download Plots</button>
           </span>
-          <button className="options-btn options-btn-reset" id="reset-options-btn" onClick={resetOptions}>Reset Options</button>
+          <button className="options-btn options-btn-reset" id="reset-options-btn" onClick={handleReset}>Reset Options</button>
         </div>
       </div>
 

@@ -41,7 +41,11 @@ export function MultiSelect({
 }: MultiSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [highlightIndex, setHighlightIndex] = useState(-1);
+  const [highlight, setHighlight] = useState<{
+    index: number;
+    search: string;
+    count: number;
+  } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -72,10 +76,14 @@ export function MultiSelect({
       opt.toLowerCase().includes(search.toLowerCase()),
   );
 
-  // Reset highlight when filtered options change
-  useEffect(() => {
-    setHighlightIndex(-1);
-  }, [search, filtered.length]);
+  // Discard a stale index before rendering aria-activedescendant for a new list.
+  if (highlight && (highlight.search !== search || highlight.count !== filtered.length)) {
+    setHighlight(null);
+  }
+  const highlightIndex = highlight?.index ?? -1;
+  function setHighlightIndex(index: number) {
+    setHighlight({ index, search, count: filtered.length });
+  }
 
   // Drives both the popup and the combobox's aria-expanded, so the two can't
   // disagree about whether there's a listbox to point at.
@@ -118,11 +126,11 @@ export function MultiSelect({
       if (!isOpen) {
         setIsOpen(true);
       }
-      setHighlightIndex((i) => (i < filtered.length - 1 ? i + 1 : 0));
+      setHighlightIndex(highlightIndex < filtered.length - 1 ? highlightIndex + 1 : 0);
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setHighlightIndex((i) => (i > 0 ? i - 1 : filtered.length - 1));
+      setHighlightIndex(highlightIndex > 0 ? highlightIndex - 1 : filtered.length - 1);
     }
     if (e.key === 'Enter' && highlightIndex >= 0 && highlightIndex < filtered.length) {
       e.preventDefault();

@@ -8,7 +8,7 @@ Built for Roche Pharma R&D (Team RoSL) to explore reaction conditions across 66,
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev        # → http://localhost:5173
 ```
 
@@ -121,14 +121,16 @@ React 19, TypeScript, Vite, Plotly.js, Zustand, React Router, hyparquet
 
 ```bash
 cd frontend
-npx vitest run     # 3,192 golden tests
+npm run check:fast       # TypeScript projects and all Vitest suites
+npm test -- uploadPrivacy  # one focused suite
+npm run lint
 ```
 
-Validates the TypeScript filter chain against Python golden fixtures:
-- 2,275 median consistency snapshots (35 filter combos x 42 reaction types)
-- 207 dropdown conditioning tests (FG B options per FG A)
-- 529 heatmap pivot tests (cell values, axis ordering)
-- 181 stats table tests (descriptive statistics)
+The tests cover the filter chain, shipped datasets, golden fixtures, upload
+privacy, analytics, URL state and plot export. Use `npm run typecheck` to
+check both referenced TypeScript projects. The root tsconfig lists no source
+files of its own. Pull requests run lint, the fast check and production build
+without a deployment job.
 
 > Ahlbrecht, J.; Lutz, M. D. R.; Jost, V.; Farber, M.; Brase, S.; Wuitschik, G.
 > *Which Reaction Conditions Work on Drug-Like Molecules? Lessons from 66,000 High-Throughput Experiments.*
