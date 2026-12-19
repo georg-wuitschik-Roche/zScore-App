@@ -29,7 +29,8 @@ export const HeatmapView = memo(function HeatmapView({ rows, reactantTypes, noDa
     [rows, reactantTypes, presentationMode, axisRankMaps, isDark, comparisonInfo],
   );
 
-  const { containerRef, isZoomed, resetZoom, onInitialized, tooltipNode } = usePlotChrome(config);
+  const { containerRef, isZoomed, resetZoom, onInitialized, onRendered, onError, tooltipNode } =
+    usePlotChrome(config, 'heatmap');
 
   if (reactionTypes.length === 0 || reactantTypes.length < 2) {
     const missing: string[] = [];
@@ -69,6 +70,8 @@ export const HeatmapView = memo(function HeatmapView({ rows, reactantTypes, noDa
         style={PLOT_STYLE}
         useResizeHandler
         onInitialized={onInitialized}
+        onUpdate={onRendered}
+        onError={onError}
       />
       {tooltipNode}
     </div>

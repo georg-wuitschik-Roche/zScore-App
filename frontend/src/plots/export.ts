@@ -9,7 +9,7 @@
 
 import type { Data, Layout } from 'plotly.js';
 import { downloadBlob, downloadDataUrl, downloadTextFile } from '../data/download';
-import { MONO_FONT } from './helpers';
+import { escapePlotText, MONO_FONT } from './helpers';
 
 export type ExportFormat = 'png' | 'svg';
 export type AspectRatio = 'auto' | '16:9' | '4:3' | '1:1' | '3:4';
@@ -116,10 +116,6 @@ export function decodeSvgDataUrl(dataUrl: string): string {
   const comma = dataUrl.indexOf(',');
   const payload = dataUrl.slice(comma + 1);
   return dataUrl.slice(0, comma).includes(';base64') ? atob(payload) : decodeURIComponent(payload);
-}
-
-function escapeXml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /** Panel label band, sized from the label font so it grows with the font setting. */
@@ -256,7 +252,7 @@ function compositeSvg(images: string[], labels: string[], geo: Geometry, panelHe
     const { x, y } = geo.position(i);
     // Ids are only unique per source document, so namespace them before merging.
     const panel = namespaceSvgIds(decodeSvgDataUrl(uri), `p${i}-`);
-    const label = `<text x="${x}" y="${y + geo.label.baseline}" fill="${LABEL_COLOR}" font-family='${MONO_FONT}' font-size="${geo.label.fontSize}" font-weight="500">${escapeXml(labels[i])}</text>`;
+    const label = `<text x="${x}" y="${y + geo.label.baseline}" fill="${LABEL_COLOR}" font-family='${MONO_FONT}' font-size="${geo.label.fontSize}" font-weight="500">${escapePlotText(labels[i])}</text>`;
     return `${label}<svg x="${x}" y="${y + geo.label.height}" width="${geo.panelWidth}" height="${panelHeight}" overflow="visible">${panel}</svg>`;
   });
 

@@ -5,12 +5,13 @@
  * - URL changes (back/forward) → filter state restoration
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useFilterStore } from '../stores/filterStore';
 import type { FilterState } from '../stores/filterStore'; // used for Partial<FilterState>
 import { SPLIT_URL_KEYS, CATALYST_FILTER_OPTIONS } from '../data/types';
 import type { SplitSelector, CatalystFilterMode } from '../data/types';
+import { isUploadPrivate, subscribeUploadPrivacy } from '../data/uploadPrivacy';
 
 const URL_TO_SPLIT = Object.fromEntries(
   Object.entries(SPLIT_URL_KEYS).map(([k, v]) => [v, k]),
@@ -31,6 +32,7 @@ function decodeArray(val: string | null): string[] | null {
 
 export function useUrlState(): void {
   const [searchParams, setSearchParams] = useSearchParams();
+  const privateUpload = useSyncExternalStore(subscribeUploadPrivacy, isUploadPrivate);
   const isRestoringRef = useRef(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -57,6 +59,12 @@ export function useUrlState(): void {
 
   // Restore from URL on mount (or browser back/forward)
   useEffect(() => {
+    if (privateUpload) {
+      // Also discard older dashboard links restored by the browser.
+      if (searchParams.size) setSearchParams({}, { replace: true });
+      return;
+    }
+
     const rt = decodeArray(searchParams.get('rt'));
     const cat = decodeArray(searchParams.get('cat'));
     const fga = decodeArray(searchParams.get('fga'));
@@ -126,14 +134,16 @@ export function useUrlState(): void {
     }, 100);
     // Only run on mount and when URL changes via browser navigation
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, privateUpload]);
 
   // Push filter state to URL (debounced)
   useEffect(() => {
-    if (isRestoringRef.current) return;
+    if (privateUpload || isRestoringRef.current) return;
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
+      // File selection can race a pending write before React runs the cleanup.
+      if (isUploadPrivate()) return;
       const params = new URLSearchParams();
       if (reactionTypes.length > 0) params.set('rt', encodeArray(reactionTypes));
       if (reactantTypes.length > 0) params.set('cat', encodeArray(reactantTypes));
@@ -169,6 +179,7 @@ export function useUrlState(): void {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    privateUpload,
     reactionTypes,
     reactantTypes,
     fgA,

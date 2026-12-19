@@ -2,6 +2,9 @@ import { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { useFilterStore } from './stores/filterStore';
 import { LandingPage } from './components/LandingPage';
+import { track } from './data/analytics';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/jetbrains-mono';
 import './styles/app.css';
 
 const dashboardImport = () =>
@@ -19,7 +22,9 @@ function AppContent() {
   const dropdownIndex = useFilterStore((s) => s.dropdownIndex);
 
   useEffect(() => {
-    loadDataset();
+    const timer = setTimeout(() => track({ name: 'slow', code: 'dataset' }), 15000);
+    void loadDataset().finally(() => clearTimeout(timer));
+    return () => clearTimeout(timer);
   }, [loadDataset]);
 
   // Apply theme on mount and when it changes

@@ -16,6 +16,7 @@ import {
   fetchVersionsManifest,
 } from '../data/loader';
 import { saveUpload, loadUpload, clearUpload as clearStoredUpload } from '../data/uploadStorage';
+import { markUploadPrivate } from '../data/uploadPrivacy';
 import { ASPECT_RATIOS, FONT_SCALES, type ExportSettings } from '../plots/export';
 
 
@@ -141,7 +142,7 @@ function resolveTheme(pref: 'light' | 'dark' | 'auto'): 'light' | 'dark' {
 
 /** localStorage is absent under SSR and can throw when storage is blocked. */
 function readStored(key: string): string | null {
-  return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  try { return localStorage.getItem(key); } catch { return null; }
 }
 
 function writeStored(key: string, value: string) {
@@ -376,6 +377,7 @@ export const useFilterStore = create<FilterState>((set, get) => ({
   },
 
   uploadCSV: async (text, fileName, mode) => {
+    markUploadPrivate();
     const uploadMode = mode ?? get().uploadMode;
     try {
       const rows = await parseCSVText(text);

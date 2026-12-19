@@ -25,7 +25,9 @@ export async function fetchVersionsManifest(): Promise<VersionsManifest> {
   try {
     const response = await fetch(publicUrl(VERSIONS_URL));
     if (!response.ok) throw new Error('not found');
-    return response.json() as Promise<VersionsManifest>;
+    const manifest: VersionsManifest = await response.json();
+    if (!Array.isArray(manifest?.versions) || !manifest.versions.length) throw new Error('Invalid dataset manifest');
+    return manifest;
   } catch {
     return {
       versions: [{ id: 'default', parquet: DEFAULT_PARQUET_URL, index: DROPDOWN_INDEX_URL, label: 'Default' }],
@@ -113,25 +115,12 @@ export async function fetchParquetBuffer(
  * Parquet advantages: 30x smaller than CSV, types preserved, dictionary-encoded strings.
  */
 export async function parseDataset(buffer: ArrayBuffer): Promise<Row[]> {
-  const [{ parquetRead }, { compressors }] = await Promise.all([
+  const [{ parquetReadObjects }, { compressors }] = await Promise.all([
     import('hyparquet'),
     import('hyparquet-compressors'),
   ]);
-  return new Promise<Row[]>((resolve, reject) => {
-    try {
-      parquetRead({
-        file: buffer,
-        rowFormat: 'object',
-        compressors,
-        onComplete: (data: Record<string, unknown>[]) => {
-          const rows = data.map(cleanRow);
-          resolve(rows);
-        },
-      });
-    } catch (e) {
-      reject(e);
-    }
-  });
+  const rows = await parquetReadObjects({ file: buffer, compressors });
+  return rows.map(cleanRow);
 }
 
 /**

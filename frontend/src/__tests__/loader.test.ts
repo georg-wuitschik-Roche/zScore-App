@@ -1,13 +1,17 @@
 /**
- * Tests for the data loader — parseCSVText function.
+ * Tests for loading public Parquet files and parsing local CSVs.
  *
  * Validates CSV parsing, delimiter auto-detection, null normalization,
- * * numeric conversion, and BigInt handling.
+ * numeric conversion, and BigInt handling.
  */
 
 import { describe, it, expect } from 'vitest';
-import { parseCSVText } from '../data/loader';
+import { parseCSVText, parseDataset } from '../data/loader';
 import { escapeCsvCell } from '../data/csvSerialize';
+
+it('rejects corrupt Parquet files so the dashboard can display and report a load error', async () => {
+  await expect(parseDataset(new ArrayBuffer(128))).rejects.toThrow();
+});
 
 // ---------------------------------------------------------------------------
 // Helper: build a complete CSV row string with all required columns

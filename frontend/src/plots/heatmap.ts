@@ -11,7 +11,7 @@
 import type { Row, RankDelta, ComparisonInfo } from '../data/types';
 import type { Data, Layout } from 'plotly.js';
 import type { PlotConfig } from './types';
-import { buildRankAnnotation, median, RANK_BADGE_TICK_PAD } from './helpers';
+import { BODY_FONT, buildRankAnnotation, escapePlotText, median, MONO_FONT, RANK_BADGE_TICK_PAD } from './helpers';
 import { asCustomdata, type TooltipSource } from './tooltip';
 
 function percentile(arr: number[], p: number): number {
@@ -115,18 +115,18 @@ export function createHeatmapConfig(
     for (const label of ySorted) {
       const delta = yRankMap.get(label);
       if (delta) {
-        rankAnnotations.push(buildRankAnnotation(delta, label, 'y', badgeSize, comparisonInfo, isDark));
+        rankAnnotations.push(buildRankAnnotation(delta, escapePlotText(label), 'y', badgeSize, comparisonInfo, isDark));
       }
     }
     for (const label of xSorted) {
       const delta = xRankMap.get(label);
       if (delta) {
-        rankAnnotations.push(buildRankAnnotation(delta, label, 'x-top', badgeSize, comparisonInfo, isDark));
+        rankAnnotations.push(buildRankAnnotation(delta, escapePlotText(label), 'x-top', badgeSize, comparisonInfo, isDark));
       }
     }
   }
-  const yArr = ySorted;
-  const xArr = xSorted;
+  const yArr = ySorted.map(escapePlotText);
+  const xArr = xSorted.map(escapePlotText);
 
   // Build z matrix (median per cell), display text, and per-cell hover payloads.
   // Plotly indexes heatmap customdata as customdata[rowIndex][colIndex], matching zMatrix.
@@ -202,8 +202,6 @@ export function createHeatmapConfig(
   const fontSize = presentationMode ? 18 : 14;
   const height = Math.max(800, yArr.length * 80);
 
-  const monoFont = '"JetBrains Mono", "Fira Code", monospace';
-
   const data: Data[] = [
     {
       type: 'heatmap' as const,
@@ -222,9 +220,9 @@ export function createHeatmapConfig(
       colorbar: {
         title: {
           text: 'Median z-Score',
-          font: { size: fontSize, family: monoFont },
+          font: { size: fontSize, family: MONO_FONT },
         },
-        tickfont: { family: monoFont },
+        tickfont: { family: MONO_FONT },
       },
       hoverongaps: false,
       customdata: asCustomdata(customdata),
@@ -238,24 +236,24 @@ export function createHeatmapConfig(
   const axisColor = isDark ? '#aaa' : undefined;
   const layout: Partial<Layout> = {
     title: {
-      text: `Median z-Score: ${yCol} vs ${xCol}`,
+      text: `Median z-Score: ${escapePlotText(yCol)} vs ${escapePlotText(xCol)}`,
       font: {
         size: presentationMode ? 28 : 20,
-        family: '"JetBrains Mono", "Fira Code", monospace',
+        family: MONO_FONT,
         color: '#999',
       },
     },
     xaxis: {
-      title: { text: xCol, font: { size: fontSize + 2, family: monoFont, color: axisColor }, standoff: 20 },
+      title: { text: escapePlotText(xCol), font: { size: fontSize + 2, family: MONO_FONT, color: axisColor }, standoff: 20 },
       tickangle: -45,
-      tickfont: { size: presentationMode ? 16 : 13, family: monoFont, color: axisColor },
+      tickfont: { size: presentationMode ? 16 : 13, family: MONO_FONT, color: axisColor },
       side: 'bottom',
       automargin: true,
       showgrid: false,
     },
     yaxis: {
-      title: { text: yCol, font: { size: fontSize + 2, family: monoFont, color: axisColor }, standoff: 20 },
-      tickfont: { size: presentationMode ? 16 : 13, family: monoFont, color: axisColor },
+      title: { text: escapePlotText(yCol), font: { size: fontSize + 2, family: MONO_FONT, color: axisColor }, standoff: 20 },
+      tickfont: { size: presentationMode ? 16 : 13, family: MONO_FONT, color: axisColor },
       automargin: true,
       showgrid: false,
       ticksuffix: rankAnnotations.length > 0 ? RANK_BADGE_TICK_PAD : undefined,
@@ -265,7 +263,7 @@ export function createHeatmapConfig(
     paper_bgcolor: bg,
     plot_bgcolor: bg,
     font: {
-      family: '"DM Sans", "Helvetica Neue", sans-serif',
+      family: BODY_FONT,
       size: fontSize,
       color: isDark ? '#ddd' : undefined,
     },

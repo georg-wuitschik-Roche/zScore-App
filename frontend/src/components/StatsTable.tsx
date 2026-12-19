@@ -1,4 +1,5 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
+import { analysisRendered } from '../data/analytics';
 import { useFilterStore } from '../stores/filterStore';
 import type { Row, RankDelta } from '../data/types';
 import logoUrl from '../assets/logo.svg';
@@ -54,7 +55,7 @@ function groupBy(rows: Row[], cols: string[]): Map<string, number[]> {
   const groups = new Map<string, number[]>();
   for (const row of rows) {
     const z = row['z-Score'];
-    if (z === null || z === undefined || isNaN(z)) continue;
+    if (z === null || z === undefined || !Number.isFinite(z)) continue;
 
     const key = cols.map((c) => String(row[c] ?? '(no value)')).join(' / ');
     const existing = groups.get(key);
@@ -96,6 +97,10 @@ export const StatsTable = memo(function StatsTable({ rows, reactantTypes, noData
     return result;
   }, [rows, reactantTypes]);
 
+  useEffect(() => {
+    if (reactionTypes.length && tableData.length) analysisRendered('stats');
+  }, [reactionTypes, tableData]);
+
   const uniqueElns = useMemo(() => {
     const elns = new Set<string>();
     for (const row of rows) {
@@ -118,7 +123,7 @@ export const StatsTable = memo(function StatsTable({ rows, reactantTypes, noData
     );
   }
 
-  if (rows.length === 0) {
+  if (tableData.length === 0) {
     return (
       <div className="stats-container">
         <p className="no-data-message">

@@ -1,4 +1,5 @@
-import { memo, useDeferredValue, useMemo } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo } from 'react';
+import { track } from '../data/analytics';
 import { useFilterStore } from '../stores/filterStore';
 import { DistributionView } from './DistributionView';
 import { createBoxplotConfig } from '../plots/boxplot';
@@ -108,6 +109,17 @@ export function AnalysisTabs() {
 
   // Defer panel data so tab buttons and UI stay responsive while charts recompute
   const deferredPanels = useDeferredValue(panels);
+  useEffect(() => {
+    const { reactionTypes, reactantTypes } = useFilterStore.getState();
+    if (!reactionTypes.length || !reactantTypes.length) return;
+    const empty = deferredPanels.every(({ rows }) =>
+      activeTab === 'stats' ? !rows.some((row) => Number.isFinite(row['z-Score'])) : !rows.length,
+    );
+    if (empty) {
+      const timer = setTimeout(() => track({ name: 'no_results' }), 350);
+      return () => clearTimeout(timer);
+    }
+  }, [activeTab, deferredPanels]);
 
   // Resolve comparison version + raw rows (filtering deferred to per-panel)
   const comparisonRawData = useComparisonRawData();

@@ -22,7 +22,7 @@ type ConfigBuilder = (
 
 interface Props {
   buildConfig: ConfigBuilder;
-  label: string;
+  label: 'boxplot' | 'violin plot';
   rows: Row[];
   reactantTypes: string[];
   noDataHint?: string;
@@ -92,7 +92,8 @@ export const DistributionView = memo(function DistributionView({ buildConfig, la
 
   // Container ref is owned by usePlotChrome — it is both the tooltip's coordinate
   // space and, here, the delegation root for ytick clicks.
-  const { containerRef, isZoomed, resetZoom, onInitialized, tooltipNode } = usePlotChrome(config);
+  const { containerRef, isZoomed, resetZoom, onInitialized, onRendered, onError, tooltipNode } =
+    usePlotChrome(config, label === 'boxplot' ? 'boxplot' : 'violin');
 
   // Build lookup for reverse-mapping SVG tick text → category name
   const tickLabelLookup = useMemo(() => {
@@ -231,7 +232,8 @@ export const DistributionView = memo(function DistributionView({ buildConfig, la
         style={PLOT_STYLE}
         useResizeHandler
         onInitialized={onInitialized}
-        onUpdate={applyStyles}
+        onUpdate={() => { onRendered(); applyStyles(); }}
+        onError={onError}
       />
       {tooltipNode}
     </div>

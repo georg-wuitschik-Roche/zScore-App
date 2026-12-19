@@ -7,7 +7,7 @@
 
 import type { Row, RankDelta, ComparisonInfo } from '../data/types';
 import type { PlotConfig } from './types';
-import { buildDistributionConfig } from './helpers';
+import { buildDistributionConfig, escapePlotText } from './helpers';
 
 /**
  * Build Plotly boxplot config from filtered rows.
@@ -30,7 +30,7 @@ export function createBoxplotConfig(
     x: group.zScores,
     y: Array(group.zScores.length).fill(group.name),
     orientation: 'h' as const,
-    name: group.name,
+    name: escapePlotText(group.name),
     boxpoints: 'all' as const,
     jitter: 0.3,
     pointpos: -1.5,

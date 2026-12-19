@@ -6,8 +6,9 @@
  */
 
 import type { Row, UploadMode } from './types';
+import { markUploadPrivate, UPLOAD_STORAGE_KEY } from './uploadPrivacy';
 
-const STORAGE_KEY = 'zscore-upload';
+export const UPLOAD_STORAGE_FAILED = 'zscore:upload-storage-failed';
 
 interface StoredUpload {
   rows: Row[];
@@ -16,45 +17,46 @@ interface StoredUpload {
   timestamp: number;
 }
 
-function hasLocalStorage(): boolean {
-  try {
-    return typeof localStorage !== 'undefined';
-  } catch {
-    return false;
-  }
-}
-
 /** Save upload to localStorage. Returns true on success, false if quota exceeded or unavailable. */
 export function saveUpload(rows: Row[], fileName: string, mode: UploadMode): boolean {
-  if (!hasLocalStorage()) return false;
+  markUploadPrivate();
   try {
     const data: StoredUpload = { rows, fileName, mode, timestamp: Date.now() };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(UPLOAD_STORAGE_KEY, JSON.stringify(data));
     return true;
   } catch {
-    // QuotaExceededError or other storage failure
+    // Only report a fixed failure category, never the file, its size or the error.
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(UPLOAD_STORAGE_FAILED));
     return false;
   }
 }
 
 /** Load persisted upload. Returns null if missing or corrupted. */
 export function loadUpload(): StoredUpload | null {
-  if (!hasLocalStorage()) return null;
+  let raw: string | null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw) as StoredUpload;
-    if (!Array.isArray(data.rows) || !data.fileName) return null;
-    return data;
+    raw = localStorage.getItem(UPLOAD_STORAGE_KEY);
   } catch {
-    // Corrupted entry — remove it
-    localStorage.removeItem(STORAGE_KEY);
     return null;
   }
+  if (raw === null) return null;
+  markUploadPrivate();
+  try {
+    const data = JSON.parse(raw) as StoredUpload;
+    if (Array.isArray(data?.rows) && typeof data.fileName === 'string' && data.fileName &&
+        (data.mode === 'replace' || data.mode === 'combine')) return data;
+  } catch {
+    // Discard malformed JSON in the same way as incomplete records.
+  }
+  clearUpload();
+  return null;
 }
 
 /** Clear persisted upload from localStorage. */
 export function clearUpload(): void {
-  if (!hasLocalStorage()) return;
-  localStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(UPLOAD_STORAGE_KEY);
+  } catch {
+    // Storage may be blocked. Still allow clearing the in-memory dataset.
+  }
 }

@@ -4,6 +4,8 @@ import { resolveComparisonVersion } from '../data/comparison';
 import { CsvFormatHelp } from './CsvFormatHelp';
 import { Modal } from './Modal';
 import { MAX_UPLOAD_MB } from '../data/types';
+import { markUploadPrivate } from '../data/uploadPrivacy';
+import { track } from '../data/analytics';
 import type { UploadMode } from '../data/types';
 
 export function SettingsMenu({ variant = 'dark' }: { variant?: 'dark' | 'light' }) {
@@ -35,11 +37,14 @@ export function SettingsMenu({ variant = 'dark' }: { variant?: 'dark' | 'light' 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    markUploadPrivate();
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      track({ name: 'failure', code: 'csv' });
       alert(`File too large (max ${MAX_UPLOAD_MB} MB)`);
       return;
     }
     const reader = new FileReader();
+    reader.onerror = () => track({ name: 'failure', code: 'csv' });
     reader.onload = (ev) => {
       const text = ev.target?.result;
       if (typeof text === 'string') {
@@ -53,7 +58,10 @@ export function SettingsMenu({ variant = 'dark' }: { variant?: 'dark' | 'light' 
   function handleConfirmUpload(mode: UploadMode) {
     if (!pendingUpload) return;
     setUploadMode(mode);
-    uploadCSV(pendingUpload.text, pendingUpload.name, mode);
+    void uploadCSV(pendingUpload.text, pendingUpload.name, mode).then(() => {
+      if (useFilterStore.getState().uploadError) track({ name: 'failure', code: 'csv' });
+      else track({ name: 'upload' });
+    });
     setPendingUpload(null);
   }
 
@@ -127,6 +135,10 @@ export function SettingsMenu({ variant = 'dark' }: { variant?: 'dark' | 'light' 
               />
             </div>
 
+            <p className="settings-upload-note">
+              CSV data stays in this browser. Selecting a file pauses filter sharing in links
+              and analytics until you remove the file and reload.
+            </p>
             {helpOpen && (
               <div className="settings-row settings-row-full">
                 <CsvFormatHelp />

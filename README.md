@@ -20,11 +20,34 @@ npm run dev        # → http://localhost:5173
 - **10-step filter chain** — Reaction types, functional groups, CuI exclusion, scale-up removal, deduplication, top-N, min ELN, max components
 - **Client-side filtering** — All 67K rows filtered in <50ms, no server needed
 - **Parquet data format** — 0.5MB payload (30x smaller than CSV)
-- **URL deep linking** — Every filter state is encoded in the URL
+- **URL deep linking** — Share filter selections for the built-in datasets
 - **CSV upload** — Bring your own dataset with validation
 - **PNG/CSV export** — Download filtered data or plot images
 - **Interactive tutorial** — 11-step guided walkthrough
 - **Presentation mode** — Scaled-up fonts for projectors
+
+## Usage measurement and local files
+
+The published dashboard sends a limited set of events to self-hosted Umami.
+Development builds and other origins do not report. The browser creates a random
+local identifier to estimate repeat usage. The `analysis` event marks the first
+successful plot or populated statistics view outside the tutorial, and can fire
+again after 30 minutes without a render. Count distinct browsers for this event
+to estimate active users. Reloads, shared devices, blockers and cleared storage
+affect these estimates.
+
+Events cover views, controls, selections from the published datasets, tutorial
+progress, export formats, upload actions, slow operations and fixed error codes.
+Umami uses connection details for approximate location and device statistics.
+Only recognized referring domains are reported. No recording, actual page URL,
+exception text, stack trace or DOM content is collected.
+
+CSV parsing, storage and exports run in the browser. Selecting or restoring a file
+disables filter values in analytics and links for the rest of that page's lifetime,
+including combined mode and failed uploads. Only the control names and general
+usage categories remain available. Remove the saved file and reload to restore
+public dataset links. If storage is unavailable, clearing site data may be needed.
+When publishing new built-in datasets, regenerate the collector's allowed choices.
 
 ## CSV Upload Format
 

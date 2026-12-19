@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useFilterStore } from '../stores/filterStore';
 import { useTutorialStore } from '../hooks/useTutorial';
 import { useEffectiveDataset } from '../hooks/useEffectiveDataset';
+import { isUploadPrivate } from '../data/uploadPrivacy';
 import {
   getReactionTypes,
   getFgOptions,
@@ -89,6 +90,11 @@ export function LandingPage() {
       optionsPanelOpen: false,
     });
 
+    if (isUploadPrivate()) {
+      navigate('/dashboard');
+      return;
+    }
+
     const params = new URLSearchParams();
     params.set('rt', reactionTypes.join('|'));
     if (fgA.length > 0) params.set('fga', fgA.join('|'));
@@ -109,7 +115,7 @@ export function LandingPage() {
       optionsPanelOpen: false,
     });
     startTutorial();
-    navigate('/dashboard?rt=Buchwald-Hartwig&cat=Catalyst');
+    navigate(isUploadPrivate() ? '/dashboard' : '/dashboard?rt=Buchwald-Hartwig&cat=Catalyst');
   }
 
   const [showAbout, setShowAbout] = useState(false);
@@ -277,6 +283,14 @@ export function LandingPage() {
               <p className="about-caveat">
                 Note: The underlying distributions are non-normal (median skewness = 1.36).
                 z-Scores are used here solely for normalization, not for probabilistic inference.
+              </p>
+              <h3>Usage and local files</h3>
+              <p>
+                We use self-hosted Umami to measure visits, features, built-in filter selections
+                and error categories. A random ID stored in this browser helps count return visits.
+                We also estimate location from the connection and recognize common referral sites.
+                CSV files stay in this browser. After you select a file, we record which controls
+                you use without sending filter values, filenames or results.
               </p>
               <p className="about-citation">
                 Ahlbrecht, J.; Lutz, M.{'\u2009'}D.{'\u2009'}R.; Jost, V.;

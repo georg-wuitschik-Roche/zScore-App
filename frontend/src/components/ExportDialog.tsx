@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useFilterStore } from '../stores/filterStore';
+import { track } from '../data/analytics';
 import { exportPlots, previewExportSize, currentPlotElements, ASPECT_RATIOS, FONT_SCALES } from '../plots/export';
 import { Modal } from './Modal';
 import type { ExportFormat } from '../plots/export';
@@ -57,10 +58,16 @@ export function ExportDialog({ open, onClose }: Props) {
 
   async function handleDownload() {
     setBusy(true);
+    const timeout = setTimeout(() => track({ name: 'slow', code: 'export', format: settings.format }), 15000);
     try {
       await exportPlots(currentPlotElements(), settings);
+      track({ name: 'export', format: settings.format });
       onClose();
+    } catch {
+      track({ name: 'failure', code: 'export', format: settings.format });
+      alert('Plot export failed. Please try another format or a smaller plot.');
     } finally {
+      clearTimeout(timeout);
       setBusy(false);
     }
   }

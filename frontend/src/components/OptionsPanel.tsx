@@ -4,6 +4,7 @@ import { useFilteredData } from '../hooks/useFilteredData';
 import { CATALYST_FILTER_OPTIONS } from '../data/types';
 import { downloadTextFile } from '../data/download';
 import { toCSV } from '../data/csvSerialize';
+import { track } from '../data/analytics';
 import { ExportDialog } from './ExportDialog';
 import type { CatalystFilterMode } from '../data/types';
 
@@ -147,7 +148,13 @@ export function OptionsPanel() {
 
   function handleDownloadCSV() {
     if (rows.length === 0) return;
-    downloadTextFile('zscore_filtered_data.csv', toCSV(Object.keys(rows[0]), rows));
+    try {
+      downloadTextFile('zscore_filtered_data.csv', toCSV(Object.keys(rows[0]), rows));
+      track({ name: 'export', format: 'csv' });
+    } catch {
+      track({ name: 'failure', code: 'export', format: 'csv' });
+      alert('CSV export failed. Please try again.');
+    }
   }
 
   return (

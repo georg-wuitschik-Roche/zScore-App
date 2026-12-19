@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { dashboardOpened } from '../data/analytics';
 import { Navbar } from './Navbar';
 import { FilterControls } from './FilterControls';
 import { OptionsPanel } from './OptionsPanel';
@@ -8,6 +10,7 @@ import { useTutorialStore } from '../hooks/useTutorial';
 
 export function Dashboard() {
   useUrlState();
+  useEffect(dashboardOpened, []);
   const tutorialActive = useTutorialStore((s) => s.active);
   const tutorialStep = useTutorialStore((s) => s.step);
 

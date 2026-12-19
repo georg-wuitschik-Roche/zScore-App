@@ -6,7 +6,9 @@
  * views only supply the plot itself — and so a third plot view gets it for free.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { analysisRendered, track } from '../data/analytics';
+import type { PlotConfig } from '../plots/types';
 import { Plotly } from '../components/Plot';
 import { PlotTooltip } from '../components/PlotTooltip';
 import { bindPlotlyEvent } from '../plots/plotlyEvents';
@@ -42,20 +44,38 @@ function useZoom() {
  * @param config - the plot config; a new object means a fresh plot, which resets
  *                 zoom state and dismisses any open tooltip.
  */
-export function usePlotChrome(config: unknown) {
+export function usePlotChrome(config: PlotConfig | null, tab: 'violin' | 'boxplot' | 'heatmap') {
   const containerRef = useRef<HTMLDivElement>(null);
   const zoom = useZoom();
   const tooltip = usePlotTooltip();
+
+  // Plotly handles its own rendering promises, so window.onerror alone would
+  // miss rejected or stalled plots. Watch both initial and updated figures.
+  const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!config || !containerRef.current) return;
+    pending.current = setTimeout(() => track({ name: 'slow', code: 'chart' }), 15000);
+    return () => clearTimeout(pending.current);
+  }, [config]);
+  const onRendered = useCallback(() => {
+    clearTimeout(pending.current);
+    if (config?.data.length) analysisRendered(tab);
+  }, [config, tab]);
+  const onError = useCallback(() => {
+    clearTimeout(pending.current);
+    track({ name: 'failure', code: 'chart' });
+  }, []);
 
   const { attach: attachZoom } = zoom;
   const { attach: attachTooltip } = tooltip;
 
   const onInitialized = useCallback(
     (_figure: unknown, graphDiv: HTMLElement) => {
+      onRendered();
       attachZoom(graphDiv);
       attachTooltip(graphDiv);
     },
-    [attachZoom, attachTooltip],
+    [attachZoom, attachTooltip, onRendered],
   );
 
   const { clear: clearZoom } = zoom;
@@ -81,6 +101,8 @@ export function usePlotChrome(config: unknown) {
     isZoomed: zoom.isZoomed,
     resetZoom: zoom.resetZoom,
     onInitialized,
+    onRendered,
+    onError,
     tooltipNode,
   };
 }

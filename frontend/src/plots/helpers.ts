@@ -11,6 +11,12 @@ import { createColorMappingFromElnCounts, BASE_COLOURS, COMBINED_COLOURS, DEFAUL
 import type { PlotConfig } from './types';
 import { asCustomdata, type TooltipSource } from './tooltip';
 
+/** Plotly labels accept links and CSS. Treat dataset values as literal text in
+ * both rendered charts and exported SVGs, keeping the raw values for filtering. */
+export function escapePlotText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 // ── Math helpers ──────────────────────────────────────────────────────
 
 /** Compute median of a numeric array (copies + sorts internally). */
@@ -50,8 +56,8 @@ export function rankBadgeHoverText(delta: RankDelta, info?: ComparisonInfo | nul
     `<span style="color:${dim};font-size:12px;letter-spacing:0.05em">COMPARISON</span><br>`;
 
   const versionLine = info
-    ? `<span style="color:${dim}">Viewing:</span> <b>${info.currentLabel}</b><br>` +
-      `<span style="color:${dim}">Baseline:</span> ${info.comparisonLabel}<br><br>`
+    ? `<span style="color:${dim}">Viewing:</span> <b>${escapePlotText(info.currentLabel)}</b><br>` +
+      `<span style="color:${dim}">Baseline:</span> ${escapePlotText(info.comparisonLabel)}<br><br>`
     : '';
 
   if (delta.isNew) {
@@ -97,13 +103,14 @@ export function buildRankAnnotation(
     hoverlabel: getHoverLabelStyle(isDark),
     ...positioning,
     showarrow: false,
-    font: { size: fontSize, family: '"JetBrains Mono", monospace', color: rankBadgeColor(delta) },
+    font: { size: fontSize, family: MONO_FONT, color: rankBadgeColor(delta) },
   };
 }
 
 // ── ELN density colorbar ─────────────────────────────────────────────
 
-export const MONO_FONT = '"JetBrains Mono", "Fira Code", monospace';
+export const MONO_FONT = '"JetBrains Mono Variable", "JetBrains Mono", "Fira Code", monospace';
+export const BODY_FONT = '"DM Sans Variable", "DM Sans", "Helvetica Neue", sans-serif';
 
 /** "ELN Count" label annotation positioned to the left of the colorbar. */
 function buildElnLabel(presentationMode: boolean, axisColor?: string) {
@@ -176,7 +183,11 @@ function buildElnColorbar(
  * so Plotly renders it as multi-line, saving horizontal space.
  */
 export function wrapTickLabel(label: string, maxLen = 18): string {
-  if (label.length <= maxLen) return label;
+  return tickLines(label, maxLen).join('<br>');
+}
+
+function tickLines(label: string, maxLen = 18): string[] {
+  if (label.length <= maxLen) return [label];
 
   // Split at spaces (covers compound keys like "CatA / BaseB" too)
   const parts = label.split(' ');
@@ -192,7 +203,7 @@ export function wrapTickLabel(label: string, maxLen = 18): string {
       }
     }
     lines.push(current);
-    return lines.join('<br>');
+    return lines;
   }
 
   // No spaces — break after closing bracket nearest to the middle
@@ -207,11 +218,11 @@ export function wrapTickLabel(label: string, maxLen = 18): string {
     }
   }
   if (bestBreak > 0) {
-    return label.slice(0, bestBreak) + '<br>' + label.slice(bestBreak);
+    return [label.slice(0, bestBreak), label.slice(bestBreak)];
   }
 
   // Last resort: hard break
-  return label.slice(0, maxLen) + '<br>' + label.slice(maxLen);
+  return [label.slice(0, maxLen), label.slice(maxLen)];
 }
 
 // ── Prepared data structures ──────────────────────────────────────────
@@ -328,13 +339,11 @@ export function prepareDistributionData(
   // Layout
   const fontSize = presentationMode ? 18 : 14;
   const numCategories = sorted.length;
-  const wrappedLabels = categoryOrder.map((label) => wrapTickLabel(label));
   const hasRankBadges = rankAnnotations.length > 0;
   // Bake rank badge padding into ticktext (ticksuffix is ignored with custom ticktext)
-  const tickLabels = hasRankBadges
-    ? wrappedLabels.map((l) =>
-        l.split('<br>').map((line) => line + RANK_BADGE_TICK_PAD).join('<br>'))
-    : wrappedLabels;
+  const padding = hasRankBadges ? RANK_BADGE_TICK_PAD : '';
+  const tickLabels = categoryOrder.map((label) =>
+    tickLines(label).map((line) => escapePlotText(line) + padding).join('<br>'));
   const height = Math.max(800, numCategories * 110);
 
   const bg = isDark ? 'rgba(0,0,0,0)' : '#fff';
@@ -346,7 +355,7 @@ export function prepareDistributionData(
         text: 'z-Score',
         font: {
           size: presentationMode ? 24 : 18,
-          family: '"JetBrains Mono", "Fira Code", monospace',
+          family: MONO_FONT,
           color: axisColor,
         },
       },
@@ -354,7 +363,7 @@ export function prepareDistributionData(
       zerolinecolor: isDark ? '#555' : '#ccc',
       gridcolor: isDark ? '#333' : '#d0d0d0',
       showgrid: true,
-      tickfont: { size: presentationMode ? 16 : 13, family: '"JetBrains Mono", "Fira Code", monospace', color: axisColor },
+      tickfont: { size: presentationMode ? 16 : 13, family: MONO_FONT, color: axisColor },
     },
     yaxis: {
       automargin: true,
@@ -363,7 +372,7 @@ export function prepareDistributionData(
       tickvals: categoryOrder,
       ticktext: tickLabels,
       showgrid: false,
-      tickfont: { size: presentationMode ? 20 : 14, family: '"JetBrains Mono", "Fira Code", monospace', color: axisColor },
+      tickfont: { size: presentationMode ? 20 : 14, family: MONO_FONT, color: axisColor },
       domain: showElnLegend ? [0, 0.97] : undefined,
     },
     height,
@@ -372,7 +381,7 @@ export function prepareDistributionData(
     paper_bgcolor: bg,
     plot_bgcolor: bg,
     font: {
-      family: '"DM Sans", "Helvetica Neue", sans-serif',
+      family: BODY_FONT,
       size: fontSize,
       color: isDark ? '#ddd' : undefined,
     },
@@ -412,7 +421,7 @@ function getHoverLabelStyle(isDark = false) {
   return {
     bgcolor: isDark ? '#1e1e1e' : '#fff',
     bordercolor: isDark ? '#444' : '#e0e0e0',
-    font: { size: 14, family: '"JetBrains Mono", "Fira Code", monospace', color: isDark ? '#ddd' : '#222' },
+    font: { size: 14, family: MONO_FONT, color: isDark ? '#ddd' : '#222' },
     align: 'left' as const,
   };
 }

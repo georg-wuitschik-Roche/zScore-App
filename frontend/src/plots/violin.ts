@@ -7,7 +7,7 @@
 
 import type { Row, RankDelta, ComparisonInfo } from '../data/types';
 import type { PlotConfig } from './types';
-import { buildDistributionConfig } from './helpers';
+import { buildDistributionConfig, escapePlotText } from './helpers';
 
 /** Silverman's rule-of-thumb bandwidth (matches Plotly's default KDE) */
 function silvermanBandwidth(data: number[]): number {
@@ -70,7 +70,7 @@ export function createViolinConfig(
     x: group.zScores,
     y: Array(group.zScores.length).fill(group.name),
     orientation: 'h' as const,
-    name: group.name,
+    name: escapePlotText(group.name),
     points: 'all' as const,
     jitter: 0.3,
     pointpos: -1.5,

@@ -53,8 +53,8 @@
     --color-pres-accent: #333;
 
     /* Fonts */
-    --font-body: "DM Sans", "Helvetica Neue", sans-serif;
-    --font-mono: "JetBrains Mono", "Fira Code", monospace;
+    --font-body: "DM Sans Variable", "DM Sans", "Helvetica Neue", sans-serif;
+    --font-mono: "JetBrains Mono Variable", "JetBrains Mono", "Fira Code", monospace;
 }
 
 /* -- Dark theme overrides -- */
@@ -1089,6 +1089,13 @@ button:hover {
 }
 
 /* The help panel spans the full modal width instead of sitting next to a label. */
+.settings-upload-note {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin: 0.5rem 0;
+  opacity: 0.82;
+}
+
 .settings-row-full {
     display: block;
     min-height: 0;
