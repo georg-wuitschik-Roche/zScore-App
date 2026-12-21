@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// Build into a disposable directory. Browser requests are fulfilled locally or rejected.
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const app = path.resolve(__dirname, '../frontend');
+const fromApp = require('node:module').createRequire(path.join(app, 'package.json'));
+const { chromium } = fromApp('playwright');
+const { build } = fromApp('vite');
+
+const base = 'https://georg-wuitschik-roche.github.io/zScore-App/';
+const mime = new Map([
+  ['.js', 'text/javascript'], ['.css', 'text/css'], ['.svg', 'image/svg+xml'],
+  ['.html', 'text/html'], ['.png', 'image/png'], ['.json', 'application/json'],
+  ['.parquet', 'application/octet-stream'], ['.woff2', 'font/woff2'],
+]);
+
+async function main() {
+  process.chdir(app);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-browser-'));
+  let browser;
+  try {
+    await build({envFile: false, logLevel: 'error', build: {outDir: dir}});
+    const files = new Map();
+    for (const name of fs.readdirSync(dir, {recursive: true})) {
+      const contentType = mime.get(path.extname(name));
+      if (!contentType) continue;
+      files.set(name.split(path.sep).join('/'), {contentType, body: fs.readFileSync(path.join(dir, name))});
+    }
+    browser = await chromium.launch({
+      executablePath: process.env.CHECK_CHROMIUM_PATH || undefined,
+      args: ['--host-resolver-rules=MAP * ~NOTFOUND'],
+    });
+    const context = await browser.newContext({
+      offline: true, serviceWorkers: 'block', reducedMotion: 'reduce',
+      viewport: {width: 1280, height: 860},
+    });
+    const issues = [];
+    const marker = 'synthetic-private-987';
+    const collector = 'https://ahlbrecht.io/zscore/collect';
+    const events = [];
+    function checkForLeak(value) {
+      if (value.includes(marker)) issues.push('Upload marker escaped the page');
+    }
+    await context.route('**/*', route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      checkForLeak(request.url() + JSON.stringify(request.headers()) + (request.postData() || ''));
+      if (url.href === collector && ['POST', 'OPTIONS'].includes(request.method())) {
+        if (request.method() === 'POST') events.push(request.postDataJSON());
+        return route.fulfill({status: 204, headers: {
+          'access-control-allow-origin': new URL(base).origin,
+          'access-control-allow-methods': 'POST',
+          'access-control-allow-headers': 'Content-Type',
+        }});
+      }
+      if (request.method() === 'GET' && url.href.startsWith(base)) {
+        const name = url.pathname.slice(new URL(base).pathname.length) || 'index.html';
+        if (files.has(name)) return route.fulfill(files.get(name));
+      }
+      issues.push('Unexpected ' + request.resourceType() + ' request');
+      return route.abort();
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    page.on('pageerror', error => issues.push('Page error: ' + error.name));
+    page.on('framenavigated', frame => checkForLeak(frame.url()));
+    await page.goto(base);
+    const button = name => page.getByRole('button', {name, exact: true});
+    const settings = button('Settings');
+    const remove = button('Remove uploaded data');
+    const csv = [
+      'ELN_ID,PLATENUMBER,Coordinate,AREA_TOTAL_REDUCED,Base,Catalyst,Solvent,Ligand,Reaction Type,FG A,FG B,z-Score',
+      [marker, 1, 'A1', 100, 'a', 'b', 'c', 'd', marker, 'e', 'f', 1].join(','),
+    ].join('\n');
+    async function upload(combined) {
+      await page.locator('input[type=file]').setInputFiles({
+        name: marker + '.csv', mimeType: 'text/csv', buffer: Buffer.from(csv),
+      });
+      await page.getByRole('button', {name: combined ? /Combined with built-in/ : /My data only/}).click();
+      await remove.waitFor();
+    }
+    await settings.click();
+    await upload(false);
+    assert.ok(await page.evaluate(() => localStorage.getItem('zscore-upload')));
+
+    // Reload before selecting the synthetic label so the restore path is covered.
+    await page.reload();
+    await settings.click();
+    await remove.waitFor();
+    await button('Combined').click();
+    await page.locator('#settings-modal .settings-modal-close').click();
+    await page.locator('#landing-reaction-types').fill(marker);
+    await page.getByRole('option').filter({hasText: marker}).click();
+    await button('Explore').click();
+    await page.waitForURL(url => url.hash.startsWith('#/dashboard'));
+    assert.equal(new URL(page.url()).hash, '#/dashboard');
+    await settings.click();
+    await remove.click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('zscore-upload')), null);
+
+    // Force a quota failure only for this disposable upload.
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'zscore-upload') throw new DOMException('Full', 'QuotaExceededError');
+        return set.call(this, key, value);
+      };
+    });
+    const failed = page.waitForRequest(r => r.url() === collector && r.method() === 'POST'
+      && r.postDataJSON().data.code === 'storage');
+    await upload(true);
+    await failed;
+    assert.equal(await page.evaluate(() => localStorage.getItem('zscore-upload')), null);
+    assert.ok(events.some(e => e.name === 'upload' && e.data.mode === 'replace'));
+    assert.ok(events.some(e => e.name === 'visit' && e.data.mode === 'protected'));
+    assert.ok(events.some(e => e.name === 'dashboard' && e.data.mode === 'combine'));
+    checkForLeak(page.url());
+    assert.deepEqual(issues, []);
+    console.log('PASS synthetic upload, restore, combined view, private links, analytics, removal and storage failure');
+  } finally {
+    try {
+      await browser?.close();
+    } finally {
+      fs.rmSync(dir, {recursive: true, force: true});
+    }
+  }
+}
+
+main().catch(error => {
+  console.error(error.message.slice(0, 600));
+  process.exitCode = 1;
+});
